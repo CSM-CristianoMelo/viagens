@@ -36,6 +36,8 @@ V.editarDespesa = (v, d, preset) => {
   async function atualizarCotacao(Fm, forcar){
     const m = moedaSel(Fm); if(m===v.moeda){ Fm.set("cotacao",1); conv(Fm); return; }
     if(!forcar && Fm.get("cotacao") && Fm.get("cotacao")!==1) { conv(Fm); return; }
+    const tp = V.taxaPropria && V.taxaPropria(v, m); // taxa própria do conversor (já com as tarifas do Wise, cartão…)
+    if(tp){ ++pedindo; Fm.set("cotacao", Math.round(tp*1e8)/1e8); conv(Fm); return; }
     const id = ++pedindo; const box = Fm.el.querySelector(".conv"); box.textContent = "Buscando cotação…";
     const t = await V.fx.taxa(m, v.moeda);
     if(id!==pedindo) return;
@@ -45,8 +47,9 @@ V.editarDespesa = (v, d, preset) => {
   function conv(Fm){
     const box = Fm.el.querySelector(".conv"); if(!box) return; const m = moedaSel(Fm); const val = Fm.get("valor")||0; const c = Fm.get("cotacao")||1;
     if(m===v.moeda){ box.textContent=""; return; }
-    const u = V.fx.ultima(m, v.moeda);
-    box.textContent = "= "+V.money(val*c, v.moeda)+" (1 "+m+" = "+V.numBR(c,4)+" "+v.moeda+(u&&u.data?" · cotação de "+V.dataBR(u.data):"")+")";
+    const u = V.fx.ultima(m, v.moeda); const tp = V.taxaPropria && V.taxaPropria(v, m);
+    const origem = tp && Math.abs(c-tp)/tp < 1e-4 ? " · taxa própria" : u&&u.data ? " · cotação de "+V.dataBR(u.data) : "";
+    box.textContent = "= "+V.money(val*c, v.moeda)+" (1 "+m+" = "+V.numBR(c, c<0.01?6:4)+" "+v.moeda+origem+")";
   }
   const ed = V.editor(novo ? "Nova despesa" : "Despesa", campos(v, ligada), base, {
     somenteLeitura: !pode,
@@ -219,7 +222,7 @@ function pdf(v){
 V.modulo({id:"gastos", titulo:"Gastos", icone:"gastos", menu:"principal", ordem:40, precisaViagem:true,
   render(box){
     const v = T.atual(); const pode = db.podeEditar(v); const r = F.resumo(v);
-    box.append(V.cabecalho("Gastos", [pode ? V.btn("+ Despesa","primary sm",()=>V.editarDespesa(v,null)) : null]));
+    box.append(V.cabecalho("Gastos", [V.btn("Conversor","sm",()=>V.ir("cambio")), pode ? V.btn("+ Despesa","primary sm",()=>V.editarDespesa(v,null)) : null]));
     cabecalhoFin(box, v, r);
     box.append(V.segmentos([["lanc","Lançamentos"],["rel","Relatórios"],["div","Divisão"]], aba, x=>{ aba=x; store.set("gastosAba",x); V.render(); }));
     const c = el("div","secao"); box.append(c);

@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const V = window.V;
-V.APP_VERSION = 1;
+V.APP_VERSION = 2;
 V.iniciarUI();
 V.iniciarSW();
 if(V.HAS_SYNC){

@@ -308,6 +308,27 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 .login h1{margin:0;font-size:22px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;max-width:calc(100% - 32px)}
 .upd{position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top,0px));z-index:45;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18);border-radius:14px;padding:8px 10px 8px 14px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+/* Conversor de moedas */
+.cambio{max-width:480px;margin:6px auto 0}
+.cv-row{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.cv-row.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.cv-moeda{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:inherit;padding:2px 4px;min-width:58px;cursor:pointer}
+.cv-moeda b{font-size:14px}
+.cv-flag{font-size:34px;line-height:1}
+.cv-val{flex:1;min-width:0;text-align:right;border:0;background:none;color:var(--muted);font-size:40px;font-weight:700;letter-spacing:-.02em;padding:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.cv-row.on .cv-val{color:var(--fg)}
+.cv-val.longo{font-size:26px}
+.cv-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.cv-k{height:clamp(46px,7.4vh,64px);border-radius:14px;border:0;background:var(--surface-2);color:var(--fg);font-size:26px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.cv-k:active{filter:brightness(.9)}
+.cv-k.fn{background:var(--surface);border:1px solid var(--line);font-size:22px}
+.cv-k.op{background:var(--accent);color:var(--accent-fg)}
+.cv-rod{text-align:center;margin:12px 0 4px}
+.cv-taxa{display:flex;flex-direction:column;align-items:center;gap:3px}
+.cv-taxa b{font-size:16px}.cv-taxa small{color:var(--muted)}
+.cv-tab summary{font-weight:700;cursor:pointer}
+.cv-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px}
+.cv-grid span:nth-child(even){text-align:right;font-weight:700}
 </style>
 </head>
 <body>
@@ -357,6 +378,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 <script src="js/mod-gastos.js"></script>
 <script src="js/mod-reservas.js"></script>
 <script src="js/mod-docs.js"></script>
+<script src="js/mod-cambio.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

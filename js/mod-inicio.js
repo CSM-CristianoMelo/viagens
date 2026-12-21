@@ -57,6 +57,7 @@ V.modulo({id:"inicio", titulo:"Início", icone:"inicio", menu:"principal", ordem
     const atal = el("div","atalhos");
     [["roteiro","Roteiro"],["mapa","Mapa"],["gastos","Despesas"],["docs","Documentos"]].forEach(([id,t]) => { const b=el("button","atalho"); b.type="button"; b.innerHTML=V.icone(id)+"<b>"+t+"</b>"; b.onclick=()=>V.ir(id); atal.append(b); });
     box.append(atal);
+    const ck = el("div","card"); ck.append(el("h2",null,"Checklist"), V.resumoChecklist(v)); box.append(ck);
 
     const grid = el("div","dash");
     // Próximas atividades
@@ -106,6 +107,7 @@ V.modulo({id:"busca", titulo:"Pesquisar", icone:"busca", menu:"mais", ordem:70, 
         ["Reservas", db.all("reservas").filter(r=>hit(r.nome,r.endereco,r.codigo,r.contato,r.notas)).map(r=>({ic:(V.TIPO_RES[r.tipo]||V.TIPO_RES.outro).ic, t:r.nome, s:nomeV(r.viagem_id)+(r.codigo?" · #"+r.codigo:""), go:()=>{ const v=db.get("viagens",r.viagem_id); if(v){ T.set(v.id); V.editarReserva(v,r); } }}))],
         ["Despesas", db.all("despesas").filter(d=>hit(d.descricao,d.notas,d.pagou,(V.CAT_DESP[d.categoria]||{}).nome)).map(d=>{ const v=db.get("viagens",d.viagem_id); return {ic:(V.CAT_DESP[d.categoria]||V.CAT_DESP.outros).ic, t:d.descricao, s:nomeV(d.viagem_id)+" · "+V.money(d.valor,d.moeda), go:()=>{ if(v){ T.set(v.id); V.editarDespesa(v,d); } }}; })],
         ["Documentos", db.all("documentos").filter(d=>hit(d.nome,d.pessoa,d.numero,d.notas,d.arquivo_nome)).map(d=>({ic:(V.CAT_DOC[d.categoria]||V.CAT_DOC.outro).ic, t:d.nome, s:d.viagem_id?nomeV(d.viagem_id):"Pessoal", go:()=>V.editarDocumento(d)}))],
+        ["Checklist", db.all("checklist").filter(i=>db.get("viagens",i.viagem_id) && hit(i.nome,i.lista,i.notas)).map(i=>({ic:i.feito?"✅":"⬜", t:i.nome, s:nomeV(i.viagem_id)+(i.lista?" · "+i.lista:""), go:()=>{ const v=db.get("viagens",i.viagem_id); if(v){ T.set(v.id); V.editarItemChecklist(v,i); } }}))],
         ["Pontos do mapa", db.all("locais").filter(l=>hit(l.nome,l.endereco,l.notas)).map(l=>({ic:"📍", t:l.nome, s:nomeV(l.viagem_id), go:()=>{ const v=db.get("viagens",l.viagem_id); if(v){ T.set(v.id); V.editarLocal(v,l); } }}))]
       ];
       let n = 0;

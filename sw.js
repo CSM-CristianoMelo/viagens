@@ -1,12 +1,12 @@
 // Guarda o app no aparelho para abrir sem internet.
 // Ao publicar uma versão nova: aumente VERSAO aqui, APP_VERSION em js/main.js e o número em version.json.
-const VERSAO = "viagens-v2";
+const VERSAO = "viagens-v3";
 const MAPAS = "viagens-mapas"; // pedaços do mapa já vistos (para consultar sem internet)
 const ARQUIVOS = [
   "./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./js/util.js", "./js/data.js", "./js/dominio.js", "./js/ui.js",
   "./js/mod-inicio.js", "./js/mod-viagens.js", "./js/mod-roteiro.js", "./js/mod-mapa.js",
-  "./js/mod-gastos.js", "./js/mod-reservas.js", "./js/mod-docs.js", "./js/mod-cambio.js", "./js/main.js",
+  "./js/mod-gastos.js", "./js/mod-reservas.js", "./js/mod-docs.js", "./js/mod-cambio.js", "./js/mod-checklist.js", "./js/main.js",
   "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css", "./vendor/xlsx.full.min.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"
 ];

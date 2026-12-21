@@ -355,3 +355,107 @@ create policy trips_arquivos_alterar on storage.objects for update to authentica
 drop policy if exists trips_arquivos_remover on storage.objects;
 create policy trips_arquivos_remover on storage.objects for delete to authenticated
   using (bucket_id = 'trips' and public.trips_arquivo_editar(name));
+
+-- ============ Checklist ============
+-- trips_categorias + trips_itens = catálogo de itens pré-cadastrados, comum a todos que têm acesso ao app (trips_equipe).
+-- Cada item pode estar em nenhuma, uma ou várias categorias. trips_checklist = os itens de cada viagem (mesmo acesso da viagem).
+create table if not exists public.trips_categorias (
+  id text primary key,
+  nome text not null default '',
+  icone text default '',              -- emoji
+  ordem double precision default 0,
+  extra jsonb default '{}',
+  criado_por text, atualizado_por text,
+  criado_em timestamptz default now(),
+  atualizado_em timestamptz default now(),
+  excluido boolean not null default false
+);
+
+create table if not exists public.trips_itens (
+  id text primary key,
+  nome text not null default '',
+  categorias jsonb not null default '[]',  -- ids de trips_categorias: [] ou ["cat-camping","cat-praia"]
+  notas text default '',
+  extra jsonb default '{}',
+  criado_por text, atualizado_por text,
+  criado_em timestamptz default now(),
+  atualizado_em timestamptz default now(),
+  excluido boolean not null default false
+);
+
+create table if not exists public.trips_checklist (
+  id text primary key,
+  viagem_id text not null references public.trips_viagens(id) on delete cascade,
+  nome text not null default '',
+  lista text default '',              -- nome da lista dentro da viagem (ex.: Camping); vazio = Geral
+  qtd int default 1,
+  feito boolean not null default false,
+  item_id text,                       -- item do catálogo que deu origem (vazio = item só desta viagem)
+  ordem double precision default 0,
+  notas text default '',
+  extra jsonb default '{}',
+  criado_por text, atualizado_por text,
+  criado_em timestamptz default now(),
+  atualizado_em timestamptz default now(),
+  excluido boolean not null default false
+);
+create index if not exists trips_checklist_viagem_idx on public.trips_checklist (viagem_id);
+
+do $$ declare t text; begin
+  foreach t in array array['trips_categorias','trips_itens','trips_checklist'] loop
+    execute format('create index if not exists %I on public.%I (atualizado_em)', t||'_atualizado_idx', t);
+    execute format('drop trigger if exists %I on public.%I', t||'_carimbo', t);
+    execute format('create trigger %I before insert or update on public.%I for each row execute function public.trips_carimbo()', t||'_carimbo', t);
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists %I on public.%I', t||'_ver', t);
+    execute format('drop policy if exists %I on public.%I', t||'_editar', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+  foreach t in array array['trips_categorias','trips_itens'] loop
+    execute format('create policy %I on public.%I for all to authenticated using (public.eh_trips()) with check (public.eh_trips())', t||'_editar', t);
+  end loop;
+end $$;
+create policy trips_checklist_ver on public.trips_checklist for select to authenticated using (public.trips_pode_ver(viagem_id));
+create policy trips_checklist_editar on public.trips_checklist for all to authenticated
+  using (public.trips_pode_editar(viagem_id)) with check (public.trips_pode_editar(viagem_id));
+
+-- Catálogo inicial. Rodar de novo não desfaz edições nem traz de volta o que foi excluído no app.
+insert into public.trips_categorias (id, nome, icone, ordem) values
+  ('cat-antes','Antes de sair','🏠',10), ('cat-documentos','Documentos','🛂',20), ('cat-roupas','Roupas e acessórios','👕',30),
+  ('cat-higiene','Higiene','🧴',40), ('cat-remedios','Medicamentos','💊',50), ('cat-eletronicos','Eletrônicos','🔌',60),
+  ('cat-camping','Camping','⛺',70), ('cat-praia','Praia','🏖️',80), ('cat-frio','Frio e neve','❄️',90),
+  ('cat-carro','Viagem de carro','🚗',100), ('cat-criancas','Crianças','🧸',110)
+on conflict (id) do nothing;
+
+insert into public.trips_itens (id, nome, categorias)
+select 'item-'||x.slug, x.nome, coalesce((select jsonb_agg('cat-'||c) from unnest(string_to_array(nullif(x.cats,''),',')) c), '[]'::jsonb)
+from (values
+  ('checkin','Fazer check-in online','antes'), ('gas','Fechar gás e registros de água','antes'), ('janelas','Trancar portas e janelas','antes'),
+  ('lixo','Tirar o lixo','antes'), ('plantas','Combinar quem cuida das plantas e pets','antes'), ('banco','Avisar o banco sobre a viagem','antes'),
+  ('mapas','Baixar mapas offline','antes,carro'),
+  ('passaporte','Passaporte','documentos'), ('identidade','RG ou CNH','documentos,carro'), ('seguro','Seguro viagem','documentos'),
+  ('passagens','Passagens','documentos'), ('reservas','Comprovantes de reserva','documentos,camping'), ('cartoes','Cartões e dinheiro','documentos'),
+  ('vacina','Certificado de vacinação','documentos,remedios'), ('crlv','Documento do carro','documentos,carro'),
+  ('autorizacao','Documentos e autorização dos menores','documentos,criancas'),
+  ('camisetas','Camisetas','roupas'), ('calcas','Calças e bermudas','roupas'), ('intimas','Roupas íntimas','roupas'), ('meias','Meias','roupas'),
+  ('pijama','Pijama','roupas'), ('casaco','Casaco','roupas,camping,frio'), ('tenis','Tênis confortável','roupas'), ('chinelo','Chinelo','roupas,praia,camping'),
+  ('oculos','Óculos de sol','roupas,praia'), ('bone','Boné ou chapéu','roupas,praia,camping'), ('capachuva','Capa de chuva','roupas,camping'),
+  ('escova','Escova e pasta de dente','higiene'), ('shampoo','Shampoo e sabonete','higiene,camping'), ('desodorante','Desodorante','higiene'),
+  ('protetor','Protetor solar','higiene,praia,camping'), ('repelente','Repelente','higiene,praia,camping'), ('papel','Papel higiênico','higiene,camping,carro'),
+  ('lencos','Lenços umedecidos','higiene,criancas,camping'),
+  ('usocontinuo','Remédios de uso contínuo','remedios'), ('analgesico','Remédio para dor e febre','remedios'), ('enjoo','Remédio para enjoo','remedios,carro'),
+  ('socorros','Kit de primeiros socorros','remedios,camping,carro'),
+  ('celular','Carregador de celular','eletronicos'), ('powerbank','Bateria externa','eletronicos,camping'), ('adaptador','Adaptador de tomada','eletronicos'),
+  ('fones','Fones de ouvido','eletronicos'), ('camera','Câmera','eletronicos'), ('carveicular','Carregador veicular','eletronicos,carro'),
+  ('barraca','Barraca','camping'), ('estacas','Estacas, cordas e martelo','camping'), ('lona','Lona','camping'), ('sacodormir','Saco de dormir','camping'),
+  ('isolante','Isolante térmico ou colchonete','camping'), ('travesseiro','Travesseiro','camping'), ('lanterna','Lanterna e pilhas','camping,carro'),
+  ('fogareiro','Fogareiro e gás','camping'), ('isqueiro','Isqueiro ou fósforos','camping'), ('panelas','Panelas','camping'),
+  ('talheres','Pratos, copos e talheres','camping'), ('canivete','Canivete','camping'), ('cooler','Cooler e gelo','camping,praia,carro'),
+  ('cadeiras','Cadeiras dobráveis','camping,praia'), ('sacolixo','Sacos de lixo','camping,carro'), ('agua','Galão de água','camping,carro'),
+  ('banho','Roupa de banho','praia'), ('toalhapraia','Toalha de praia','praia'), ('guardasol','Guarda-sol','praia'), ('brinquedospraia','Brinquedos de praia','praia,criancas'),
+  ('termica','Roupa térmica (segunda pele)','frio'), ('luvas','Luvas, gorro e cachecol','frio'), ('bota','Bota impermeável','frio,camping'), ('hidratante','Hidratante labial','frio,higiene'),
+  ('pedagio','Tag ou dinheiro para pedágio','carro'), ('estepe','Conferir estepe, macaco e pneus','carro'), ('suporte','Suporte de celular','carro'),
+  ('fraldas','Fraldas','criancas'), ('brinquedos','Brinquedos e livros','criancas'), ('cadeirinha','Cadeirinha do carro','criancas,carro'), ('mudas','Muda de roupa extra','criancas'),
+  ('guardachuva','Guarda-chuva',''), ('garrafa','Garrafa de água',''), ('lanches','Lanches',''), ('sacola','Sacola para roupa suja','')
+) as x(slug, nome, cats)
+on conflict (id) do nothing;

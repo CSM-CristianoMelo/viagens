@@ -12,6 +12,10 @@ Planejamento de viagens. App web instalável (PWA) no mesmo formato do Caixa da 
 - **Painel**: próxima viagem, contagem regressiva, destino e período, relógio do destino, próximas atividades e reservas, orçamento, gasto, saldo, % usado, atividades concluídas, pendências e atalhos.
 - Pesquisa global, tema claro/escuro, compartilhamento de viagem por e-mail (editar ou só ver), "quem adicionou" em cada registro.
 
+## Checklist
+- **Checklist da viagem**: itens agrupados em listas livres (Camping, Documentos…), quantidade, observações, marcar como pronto, percentual concluído, filtro do que falta. Duplicar a viagem leva o checklist desmarcado.
+- **Catálogo de itens**: itens pré-cadastrados comuns a quem tem acesso ao app. Cada item pode estar em nenhuma, uma ou várias categorias; itens e categorias são editáveis. Na viagem, filtra por categoria, seleciona vários e adiciona de uma vez.
+
 ## Arquitetura (preparada para as fases 2 e 3)
 - `index.html`: estilos e esqueleto. `js/util.js` (datas, fusos, moedas), `js/data.js` (dados locais, login, sincronização, arquivos, câmbio), `js/dominio.js` (regras: categorias, orçamento, divisão, vínculos), `js/ui.js` (navegação, janelas, formulários).
 - Cada tela é um módulo (`js/mod-*.js`) que se registra com `V.modulo({id, titulo, icone, menu, render})`. Para uma fase nova: criar `js/mod-novo.js`, incluir no `index.html` e no `sw.js`; nova tabela: acrescentar em `COLS` (data.js) e no `supabase.sql`. Toda tabela tem `extra jsonb` para campos futuros.
@@ -21,4 +25,5 @@ Planejamento de viagens. App web instalável (PWA) no mesmo formato do Caixa da 
 `supabase.sql`: tabelas `trips_*` no mesmo projeto dos outros apps, regras de acesso (RLS) e o bucket de arquivos `trips`.
 - `trips_equipe`: quem pode usar o app e criar viagens (Ajustes → Quem tem acesso).
 - `trips_membros`: com quem cada viagem é compartilhada. O dono sempre edita.
+- `trips_categorias` e `trips_itens`: catálogo do checklist (`itens.categorias` guarda os ids das categorias). `trips_checklist`: itens de cada viagem.
 - O servidor carimba `atualizado_em`, `criado_por` e `atualizado_por`.

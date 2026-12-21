@@ -329,6 +329,21 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 .cv-tab summary{font-weight:700;cursor:pointer}
 .cv-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px}
 .cv-grid span:nth-child(even){text-align:right;font-weight:700}
+/* Checklist */
+.ckadd{margin-top:10px}
+.ckadd select.sel{margin-top:8px}
+.ckit{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding-left:4px}
+.ckit .ck{width:44px;height:44px;border:0;background:none;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
+.ckit .ck i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:transparent}
+.ckit .ck svg{width:16px;height:16px}
+.ckit.done .ck i{background:var(--pos);border-color:var(--pos);color:var(--surface)}
+.ckit .body{flex:1;min-width:0;border:0;background:none;text-align:left;padding:10px 10px 10px 2px;min-height:44px;display:flex;flex-direction:column}
+.ckit .body b{font-weight:600}.ckit .body small{color:var(--muted)}
+.ckit.done .body b{text-decoration:line-through;color:var(--muted)}
+.pick{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.pick input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.pick span{flex:1;min-width:0;display:flex;flex-direction:column}.pick small{color:var(--muted)}
+.pick.ja{opacity:.6;cursor:default}
 </style>
 </head>
 <body>
@@ -379,6 +394,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 <script src="js/mod-reservas.js"></script>
 <script src="js/mod-docs.js"></script>
 <script src="js/mod-cambio.js"></script>
+<script src="js/mod-checklist.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

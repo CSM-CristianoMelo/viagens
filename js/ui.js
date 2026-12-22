@@ -184,6 +184,8 @@ const ICONES = {
   docs:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   viagens:'<path d="M10 15 3 13l1-2 6 1 4-6h2l-2 7 5 1 1-2h2l-1 4 1 4h-2l-1-2-5 1 2 7h-2l-4-6z" transform="scale(.9) translate(1.5 -1)"/>',
   ajustes:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  checklist:'<path d="m4 6 1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8"/>',
+  itens:'<path d="M4 8h16v12H4zM9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M4 13h16"/>',
   cambio:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   mais:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
@@ -217,12 +219,14 @@ function render(){
   let m = MODS.find(x => x.id===atual); if(!m){ m = MODS.find(x=>x.id==="inicio"); atual="inicio"; }
   $$("#tabsIn button, #sideNav button").forEach(b => { const on = b.dataset.mod===atual || (b.dataset.mod==="mais" && m.menu && m.menu!=="principal") ; b.setAttribute("aria-current", on ? "page" : "false"); });
   renderTopo();
-  const box = $("view"); const y = box.dataset.mod===atual ? window.scrollY : 0;
+  const box = $("view"); const foco = box.contains(document.activeElement) ? document.activeElement.id : "";
+  const y = box.dataset.mod===atual ? window.scrollY : 0;
   if(box._mod && box._mod!==m && box._mod.destroy) box._mod.destroy();
   box.innerHTML = ""; box.dataset.mod = atual; box._mod = m;
   const precisaViagem = m.precisaViagem && !V.trip.atual();
   if(precisaViagem){ box.append(semViagem()); }
   else { try{ m.render(box, rotaParams); }catch(e){ console.error(e); box.append(el("div","empty","Erro ao mostrar esta tela: "+e.message)); } }
+  if(foco && $(foco)) $(foco).focus({preventScroll:true}); // continua digitando depois de redesenhar
   if(y) window.scrollTo(0,y);
   document.title = (m.titulo && atual!=="inicio" ? m.titulo+" · " : "") + "Viagens";
 }
@@ -238,9 +242,11 @@ function semViagem(){
 }
 V.podeCriarViagem = () => !V.HAS_SYNC || !S.session || S.membro!==false;
 window.addEventListener("hashchange", () => { V.fecharJanelas(); render(); window.scrollTo(0,0); });
-V.on("change", () => { if(pilha.length) pendente = true; else render(); });
+// Mudança vinda de outro aparelho espera a pessoa terminar de digitar
+const digitando = () => { const a=document.activeElement; return !!a && $("view").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
+V.on("change", ev => { if(pilha.length || (ev && ev.remote && digitando())) pendente = true; else render(); });
 V.on("trip", () => render());
-setInterval(() => { if(pendente && !pilha.length){ pendente=false; render(); } }, 800);
+setInterval(() => { if(pendente && !pilha.length && !digitando()){ pendente=false; render(); } }, 800);
 
 /* ---- Topo: viagem atual ---- */
 function renderTopo(){

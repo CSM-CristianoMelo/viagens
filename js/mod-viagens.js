@@ -168,7 +168,7 @@ function resumo(box, v){
   [["roteiro","Roteiro",at.length],["mapa","Mapa",lc.length+at.filter(V.temCoord).length+rs.filter(V.temCoord).length],["reservas","Reservas",rs.length],["docs","Documentos",dc.length]].forEach(([id,t,n]) => {
     const b = el("button","atalho"); b.type="button"; b.innerHTML = V.icone(id)+"<b>"+t+"</b><small>"+n+"</small>"; b.onclick=()=>{ T.set(v.id); V.ir(id); }; atal.append(b);
   });
-  c3.append(atal);
+  c3.append(atal, V.resumoChecklist(v));
 
   const acts = el("div","actions wrap"); acts.style.marginTop="14px";
   if(pode) acts.append(V.btn("Editar","",()=>V.editarViagem(v)));

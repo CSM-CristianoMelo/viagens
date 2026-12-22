@@ -21,10 +21,14 @@ const COLS = {
   reservas:  {table:"trips_reservas", cols:[...BASE,"viagem_id","tipo","nome","endereco","lat","lng","contato","data_ini","hora_ini","data_fim","hora_fim","fuso","valor","moeda","forma_pagamento","status","codigo","link","notas"]},
   despesas:  {table:"trips_despesas", cols:[...BASE,"viagem_id","data","descricao","categoria","valor","moeda","cotacao","valor_principal","realizada","paga","meio","pagou","divisao","atividade_id","reserva_id","notas"]},
   locais:    {table:"trips_locais", cols:[...BASE,"viagem_id","nome","categoria","endereco","lat","lng","notas","link"]},
-  documentos:{table:"trips_documentos", cols:[...BASE,"viagem_id","dono","nome","categoria","pessoa","numero","validade","link","notas","importante","arquivo","arquivo_nome","arquivo_tipo","arquivo_tam","atividade_id","reserva_id","despesa_id"]}
+  documentos:{table:"trips_documentos", cols:[...BASE,"viagem_id","dono","nome","categoria","pessoa","numero","validade","link","notas","importante","arquivo","arquivo_nome","arquivo_tipo","arquivo_tam","atividade_id","reserva_id","despesa_id"]},
+  checklist: {table:"trips_checklist", cols:[...BASE,"viagem_id","nome","lista","qtd","feito","item_id","ordem","notas"]},
+  categorias:{table:"trips_categorias", cols:[...BASE,"nome","icone","ordem"]},
+  itens:     {table:"trips_itens", cols:[...BASE,"nome","categorias","notas"]}
 };
+const CATALOGO = ["categorias","itens"]; // itens pré-cadastrados: comuns a quem tem acesso ao app, não pertencem a uma viagem
 const CK = Object.keys(COLS);
-const FILHAS = CK.filter(c => c!=="viagens");
+const FILHAS = CK.filter(c => c!=="viagens" && !CATALOGO.includes(c));
 const DATE_COLS = new Set(["data","data_ida","data_volta","data_ini","data_fim","validade"]);
 function toRow(c,d){
   const r = {};
@@ -144,7 +148,7 @@ const getJSON = async p => (await api(p)).json();
 /* ============ Sincronização ============ */
 let syncT=null;
 function agendarSync(){ clearTimeout(syncT); syncT = setTimeout(sync, 700); }
-const PUSH_ORDEM = ["viagens","membros","atividades","reservas","despesas","locais","documentos"];
+const PUSH_ORDEM = ["viagens","membros","atividades","reservas","despesas","locais","documentos","categorias","itens","checklist"];
 
 async function enviar(c, docs){
   const C = COLS[c];
@@ -170,7 +174,7 @@ async function puxarTudoDe(ids){
   if(!ids.length) return;
   for(let i=0;i<ids.length;i+=40){
     const lista = ids.slice(i,i+40).map(x=>'"'+x.replace(/"/g,"")+'"').join(",");
-    for(const c of CK){
+    for(const c of ["viagens",...FILHAS]){
       const rows = await getJSON("/rest/v1/"+COLS[c].table+"?select=*&"+(c==="viagens"?"id":"viagem_id")+"=in.("+encodeURIComponent(lista)+")&limit=10000");
       rows.forEach(r => { if(!S.dirty[c].has(r.id)) S.data[c].set(r.id, r); });
     }
@@ -340,6 +344,7 @@ db.importar = (j, opts) => {
   (j.atividades||[]).forEach(a => db.put("atividades", Object.assign(strip(a),{id:nid(a.id), viagem_id:v.id, data:shift(a.data), concluida:false, reserva_id:a.reserva_id?nid(a.reserva_id):null}), true));
   (j.reservas||[]).forEach(r => db.put("reservas", Object.assign(strip(r),{id:nid(r.id), viagem_id:v.id, data_ini:shift(r.data_ini), data_fim:shift(r.data_fim)}), true));
   (j.locais||[]).forEach(l => db.put("locais", Object.assign(strip(l),{id:nid(l.id), viagem_id:v.id}), true));
+  (j.checklist||[]).forEach(i => db.put("checklist", Object.assign(strip(i),{id:nid(i.id), viagem_id:v.id, feito:false}), true));
   if(opts.despesas!==false) (j.despesas||[]).forEach(d => db.put("despesas", Object.assign(strip(d),{id: d.reserva_id ? "r-"+nid(d.reserva_id) : d.atividade_id ? "a-"+nid(d.atividade_id) : nid(d.id), viagem_id:v.id, data:shift(d.data), atividade_id:d.atividade_id?nid(d.atividade_id):null, reserva_id:d.reserva_id?nid(d.reserva_id):null}), true));
   if(opts.documentos) (j.documentos||[]).forEach(d => db.put("documentos", Object.assign(strip(d),{id:nid(d.id), viagem_id:v.id, dono:eu()||"local", arquivo:"", arquivo_nome:"", arquivo_tam:null, reserva_id:d.reserva_id?nid(d.reserva_id):null, atividade_id:d.atividade_id?nid(d.atividade_id):null}), true));
   V.emit("change",{}); agendarSync();

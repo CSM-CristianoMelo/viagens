@@ -45,7 +45,7 @@ document.addEventListener("keydown", e => { if(e.key==="Escape" && pilha.length)
 V.fecharJanelas = () => { while(pilha.length) pilha[pilha.length-1].close(); };
 V.escolher = (titulo, opcoes) => new Promise(res => { // lista simples de opções
   const box = el("div","escolhas");
-  let s; opcoes.forEach(o => { const b=el("button","escolha"); b.type="button"; b.innerHTML=o.html||esc(o.label); b.onclick=()=>{ s.close(); res(o.value); }; box.append(b); });
+  let s; opcoes.forEach(o => { const b=el("button","escolha"); b.type="button"; b.innerHTML=o.html||esc(o.label); b.onclick=()=>{ res(o.value); s.close(); }; /* responde antes de fechar: fechar sem escolha responde "nada" */ box.append(b); });
   s = V.sheet(titulo, box, {onClose:()=>res(undefined)});
 });
 
@@ -259,7 +259,7 @@ $("tripBtn").onclick = async () => {
   if(V.podeCriarViagem()) ops.push({value:"__nova", html:"<b>+ Nova viagem</b>"});
   ops.push({value:"__todas", html:"<b>Todas as viagens e histórico</b>"});
   const r = await V.escolher("Escolher viagem", ops);
-  if(r==="__nova") V.novaViagem(); else if(r==="__todas") V.ir("viagens"); else if(r){ V.trip.set(r); }
+  if(r==="__nova") V.novaViagem(); else if(r==="__todas") V.ir("viagens"); else if(r){ V.trip.set(r); if(atual==="viagens" && rotaParams) V.ir("viagens", r); } // no resumo de uma viagem, mostra o da escolhida
 };
 $("buscaBtn").onclick = () => V.ir("busca");
 

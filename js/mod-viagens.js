@@ -125,7 +125,7 @@ function cartao(v){
     + "<div class='tc-sub'>"+esc([v.destino, V.periodo(v.data_ida,v.data_volta)].filter(Boolean).join(" · "))+"</div>"
     + (fin.orcamento ? "<div class='tc-sub'>"+esc(V.money(fin.gasto,v.moeda))+" de "+esc(V.money(fin.orcamento,v.moeda,{dec:0}))+"</div>" : "");
   if(fin.orcamento) c.append(V.barra(fin.pct, fin.pct>100?"neg":fin.pct>85?"warn":""));
-  c.onclick = () => V.ir("viagens", v.id);
+  c.onclick = () => { T.set(v.id); V.ir("viagens", v.id); };
   return c;
 }
 

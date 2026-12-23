@@ -8,9 +8,9 @@ Planejamento de viagens. App web instalável (PWA) no mesmo formato do Caixa da 
 - **Mapa**: OpenStreetMap com ícones por tipo (hospedagem, restaurante, atração, transporte, compras), filtros, roteiro do dia numerado com rota (estimativa ou pelas ruas via OSRM), adicionar ponto tocando no mapa, abrir no Google Maps/Waze, pontos perto de mim. Pedaços do mapa já vistos ficam guardados para usar sem internet.
 - **Gastos**: previstas/realizadas, pagas/pendentes, data, categoria, várias moedas com conversão automática (Frankfurter/BCE) e cotação guardada em cada lançamento, meio de pagamento, quem pagou, divisão entre viajantes, saldo do orçamento e %, previsto × realizado, por categoria/dia/pessoa/meio, acertos entre viajantes, exportação Excel e PDF. Reservas e atividades com custo geram o lançamento sozinhas (vinculado, sem digitar duas vezes).
 - **Reservas**: hotéis, Airbnb, pousadas, restaurantes, passeios, atrações, voos, carros e transporte; check-in/out, valor, forma de pagamento, status (cotação, reservada, paga, cancelada), código, link, comprovantes e vouchers; lista cronológica.
-- **Documentos**: passaportes, vistos, seguros, passagens, cartões de embarque, comprovantes, ingressos (PDF, fotos e outros, até 25 MB); por categoria; pessoais ou da viagem; validade; acesso rápido e cópia offline dos importantes.
+- **Documentos**: passaportes, vistos, seguros, passagens, cartões de embarque, comprovantes, ingressos (PDF, fotos e outros, até 25 MB); por categoria; da viagem ou sem viagem (passaporte, RG…); validade; acesso rápido e cópia offline dos importantes.
 - **Painel**: próxima viagem, contagem regressiva, destino e período, relógio do destino, próximas atividades e reservas, orçamento, gasto, saldo, % usado, atividades concluídas, pendências e atalhos.
-- Pesquisa global, tema claro/escuro, compartilhamento de viagem por e-mail (editar ou só ver), "quem adicionou" em cada registro.
+- Pesquisa global, tema claro/escuro, viagens comuns a todos que têm acesso ao app, convite por e-mail para uma viagem só (editar ou só ver), "quem adicionou" em cada registro.
 
 ## Checklist
 - **Checklist da viagem**: itens agrupados em listas livres (Camping, Documentos…), quantidade, observações, marcar como pronto, percentual concluído, filtro do que falta. Duplicar a viagem leva o checklist desmarcado.
@@ -23,7 +23,7 @@ Planejamento de viagens. App web instalável (PWA) no mesmo formato do Caixa da 
 
 ## Banco (Supabase)
 `supabase.sql`: tabelas `trips_*` no mesmo projeto dos outros apps, regras de acesso (RLS) e o bucket de arquivos `trips`.
-- `trips_equipe`: quem pode usar o app e criar viagens (Ajustes → Quem tem acesso).
-- `trips_membros`: com quem cada viagem é compartilhada. O dono sempre edita.
+- `trips_equipe`: quem usa o app (Ajustes → Quem tem acesso). Vê e edita todas as viagens; só quem criou a viagem a exclui no app. Documentos sem viagem (passaporte, RG…) também são comuns.
+- `trips_membros`: convidados de fora da equipe, só para uma viagem.
 - `trips_categorias` e `trips_itens`: catálogo do checklist (`itens.categorias` guarda os ids das categorias). `trips_checklist`: itens de cada viagem.
 - O servidor carimba `atualizado_em`, `criado_por` e `atualizado_por`.

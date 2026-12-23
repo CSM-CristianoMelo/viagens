@@ -106,7 +106,7 @@ V.modulo({id:"busca", titulo:"Pesquisar", icone:"busca", menu:"mais", ordem:70, 
         ["Atividades", db.all("atividades").filter(a=>hit(a.nome,a.descricao,a.endereco,a.notas)).map(a=>({ic:(V.CAT_ATIV[a.categoria]||V.CAT_ATIV.outros).ic, t:a.nome, s:nomeV(a.viagem_id)+(a.data?" · "+V.dataBR(a.data):""), go:()=>{ const v=db.get("viagens",a.viagem_id); if(v){ T.set(v.id); V.editarAtividade(v,a); } }}))],
         ["Reservas", db.all("reservas").filter(r=>hit(r.nome,r.endereco,r.codigo,r.contato,r.notas)).map(r=>({ic:(V.TIPO_RES[r.tipo]||V.TIPO_RES.outro).ic, t:r.nome, s:nomeV(r.viagem_id)+(r.codigo?" · #"+r.codigo:""), go:()=>{ const v=db.get("viagens",r.viagem_id); if(v){ T.set(v.id); V.editarReserva(v,r); } }}))],
         ["Despesas", db.all("despesas").filter(d=>hit(d.descricao,d.notas,d.pagou,(V.CAT_DESP[d.categoria]||{}).nome)).map(d=>{ const v=db.get("viagens",d.viagem_id); return {ic:(V.CAT_DESP[d.categoria]||V.CAT_DESP.outros).ic, t:d.descricao, s:nomeV(d.viagem_id)+" · "+V.money(d.valor,d.moeda), go:()=>{ if(v){ T.set(v.id); V.editarDespesa(v,d); } }}; })],
-        ["Documentos", db.all("documentos").filter(d=>hit(d.nome,d.pessoa,d.numero,d.notas,d.arquivo_nome)).map(d=>({ic:(V.CAT_DOC[d.categoria]||V.CAT_DOC.outro).ic, t:d.nome, s:d.viagem_id?nomeV(d.viagem_id):"Pessoal", go:()=>V.editarDocumento(d)}))],
+        ["Documentos", db.all("documentos").filter(d=>hit(d.nome,d.pessoa,d.numero,d.notas,d.arquivo_nome)).map(d=>({ic:(V.CAT_DOC[d.categoria]||V.CAT_DOC.outro).ic, t:d.nome, s:d.viagem_id?nomeV(d.viagem_id):"Sem viagem", go:()=>V.editarDocumento(d)}))],
         ["Checklist", db.all("checklist").filter(i=>db.get("viagens",i.viagem_id) && hit(i.nome,i.lista,i.notas)).map(i=>({ic:i.feito?"✅":"⬜", t:i.nome, s:nomeV(i.viagem_id)+(i.lista?" · "+i.lista:""), go:()=>{ const v=db.get("viagens",i.viagem_id); if(v){ T.set(v.id); V.editarItemChecklist(v,i); } }}))],
         ["Pontos do mapa", db.all("locais").filter(l=>hit(l.nome,l.endereco,l.notas)).map(l=>({ic:"📍", t:l.nome, s:nomeV(l.viagem_id), go:()=>{ const v=db.get("viagens",l.viagem_id); if(v){ T.set(v.id); V.editarLocal(v,l); } }}))]
       ];
@@ -144,7 +144,7 @@ V.modulo({id:"ajustes", titulo:"Ajustes", icone:"ajustes", menu:"mais", ordem:90
 
     if(V.HAS_SYNC && S.session && Array.isArray(S.equipe) && S.membro){
       const c3 = card("Quem tem acesso ao app");
-      c3.append(el("p","hint","Essas pessoas podem criar viagens. Para mostrar uma viagem específica a alguém, use “Compartilhar” na própria viagem."));
+      c3.append(el("p","hint","Essas pessoas veem e editam todas as viagens e podem criar novas. Os documentos também são compartilhados. Para mostrar só uma viagem a alguém, use “Compartilhar” na própria viagem."));
       const eu = db.eu(); const souAdmin = S.equipe.some(f=>f.email===eu && f.admin);
       const w = el("div","listedit");
       S.equipe.forEach(f => { const c=el("span","chip"); c.append(el("span",null,f.email+(f.admin?" (admin)":"")+(f.email===eu?" · você":"")));

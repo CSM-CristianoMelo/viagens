@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir sem internet.
 // Ao publicar uma versão nova: aumente VERSAO aqui, APP_VERSION em js/main.js e o número em version.json.
-const VERSAO = "viagens-v3";
+const VERSAO = "viagens-v4";
 const MAPAS = "viagens-mapas"; // pedaços do mapa já vistos (para consultar sem internet)
 const ARQUIVOS = [
   "./", "./index.html", "./config.js", "./manifest.webmanifest",

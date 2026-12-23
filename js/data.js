@@ -95,6 +95,7 @@ db.papel = v => {
   if(!v) return null;
   if(!HAS_SYNC || !S.session) return "dono";
   if((v.dono||"").toLowerCase()===eu() || !v.dono) return "dono";
+  if((S.equipe||[]).some(f => f.email===eu())) return "editar"; // viagens são comuns a quem tem acesso ao app
   const m = db.doTrip("membros",v.id).find(x => (x.email||"").toLowerCase()===eu());
   return m ? m.papel : "editar"; // ainda sem a lista de participantes: o banco é quem decide
 };
@@ -174,7 +175,7 @@ async function puxarTudoDe(ids){
   if(!ids.length) return;
   for(let i=0;i<ids.length;i+=40){
     const lista = ids.slice(i,i+40).map(x=>'"'+x.replace(/"/g,"")+'"').join(",");
-    for(const c of ["viagens",...FILHAS]){
+    for(const c of [...FILHAS,"viagens"]){ // a viagem por último: se a conexão cair no meio, ela continua "nova" e tudo é buscado de novo
       const rows = await getJSON("/rest/v1/"+COLS[c].table+"?select=*&"+(c==="viagens"?"id":"viagem_id")+"=in.("+encodeURIComponent(lista)+")&limit=10000");
       rows.forEach(r => { if(!S.dirty[c].has(r.id)) S.data[c].set(r.id, r); });
     }
@@ -186,11 +187,14 @@ async function sync(){
   let mudou = false, recusados = 0;
   try{
     // 0) quem tem acesso ao app
+    const eraMembro = S.membro;
     try{
       S.equipe = await getJSON("/rest/v1/trips_equipe?select=email,admin&order=email");
       S.membro = S.equipe.some(f => f.email===eu());
     }catch(e){ if(e && e.code==="http" && e.status===404) throw e; S.equipe = []; S.membro = false; }
     store.set("equipe",S.equipe); store.set("membro",S.membro);
+    // acabou de entrar na equipe: busca desde o início o que é comum a todos e não pertence a uma viagem
+    if(S.membro && !eraMembro) for(const c of ["documentos",...CATALOGO]) delete S.lastPull[c];
 
     // 1) envia o que foi feito neste aparelho
     for(const c of PUSH_ORDEM){
@@ -219,7 +223,13 @@ async function sync(){
       }
     }
 
-    // 3) recebe o que os outros aparelhos gravaram (com 5 min de folga)
+    // saiu da equipe: os documentos sem viagem das outras pessoas saem deste aparelho
+    if(!S.membro) for(const [id,d] of S.data.documentos) if(!d.viagem_id && d.dono && d.dono!=="local" && d.dono.toLowerCase()!==eu() && !S.dirty.documentos.has(id)){ S.data.documentos.delete(id); mudou = true; }
+
+    // 3) viagens que este aparelho ainda não tem: traz tudo delas, mesmo o que é antigo
+    if(novas.length){ await puxarTudoDe(novas); mudou = true; }
+
+    // 4) recebe o que os outros aparelhos gravaram (com 5 min de folga)
     for(const c of CK){
       const C = COLS[c];
       const last = S.lastPull[c];
@@ -231,8 +241,6 @@ async function sync(){
         if(rows.length<1000) break;
       }
     }
-    // 4) viagens que acabaram de ser compartilhadas comigo: traz tudo delas
-    if(novas.length){ await puxarTudoDe(novas); mudou = true; }
     saveLocal(true);
     S.online = true;
     V.emit("status", "");

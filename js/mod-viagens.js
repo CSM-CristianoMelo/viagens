@@ -80,11 +80,13 @@ function compartilhar(v){
   const souDono = db.papel(v)==="dono";
   function draw(){
     box.innerHTML = "";
-    box.append(el("p","hint","Quem estiver aqui vê esta viagem no app, com o mesmo login dos outros apps. Com “Editar”, a pessoa também altera o roteiro e lança despesas."));
+    box.append(el("p","hint","Todos que têm acesso ao app veem e editam todas as viagens. Para liberar mais alguém, use Ajustes → Quem tem acesso ao app."));
     const lst = el("div","lista");
-    const dono = el("div","item"); dono.innerHTML = "<div class='it-main'><b>"+esc(v.dono||"você")+"</b><small>Dono da viagem</small></div>"; lst.append(dono);
-    db.doTrip("membros", v.id).sort((a,b)=>a.email.localeCompare(b.email)).forEach(m => {
-      const it = el("div","item"); const main = el("div","it-main"); main.innerHTML = "<b>"+esc(m.email)+"</b><small>"+(m.papel==="ver"?"Só visualiza":"Pode editar")+(db.pending("membros",m.id)?" · não enviado":"")+"</small>"; it.append(main);
+    const dono = el("div","item"); dono.innerHTML = "<div class='it-main'><b>"+esc(v.dono||"você")+"</b><small>Criou a viagem</small></div>"; lst.append(dono);
+    const equipe = (S.equipe||[]).map(f=>f.email).filter(e => e!==(v.dono||"").toLowerCase());
+    equipe.forEach(e => { const it=el("div","item"); it.innerHTML = "<div class='it-main'><b>"+esc(e)+"</b><small>Tem acesso ao app · vê e edita</small></div>"; lst.append(it); });
+    db.doTrip("membros", v.id).filter(m => !equipe.includes(m.email)).sort((a,b)=>a.email.localeCompare(b.email)).forEach(m => {
+      const it = el("div","item"); const main = el("div","it-main"); main.innerHTML = "<b>"+esc(m.email)+"</b><small>"+(m.papel==="ver"?"Convidado · só visualiza":"Convidado · pode editar")+(db.pending("membros",m.id)?" · não enviado":"")+"</small>"; it.append(main);
       if(souDono){
         const sel = el("select","sel sm"); [["editar","Editar"],["ver","Só ver"]].forEach(([a,b])=>sel.append(new Option(b,a))); sel.value=m.papel;
         sel.onchange = () => { db.put("membros", Object.assign({},m,{papel:sel.value})); draw(); };
@@ -99,9 +101,10 @@ function compartilhar(v){
       const p = el("select","sel"); [["editar","Pode editar"],["ver","Só ver"]].forEach(([a,b])=>p.append(new Option(b,a))); p.style.width="auto";
       const b = V.btn("Adicionar","sm",()=>{ const e=i.value.trim().toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ V.toast("E-mail inválido"); return; }
         if(e===(v.dono||"").toLowerCase()){ V.toast("Essa pessoa já é a dona"); return; }
+        if(equipe.includes(e)){ V.toast("Essa pessoa já vê todas as viagens"); return; }
         db.put("membros",{id:v.id+":"+e, viagem_id:v.id, email:e, papel:p.value, excluido:false}); i.value=""; V.toast("Compartilhado. Avise a pessoa para entrar no app."); draw(); });
-      row.append(i,p,b); box.append(el("div","fsec","Adicionar pessoa"), row);
-    } else box.append(el("p","hint","Só o dono da viagem altera quem tem acesso."));
+      row.append(i,p,b); box.append(el("div","fsec","Convidar alguém só para esta viagem"), row);
+    } else box.append(el("p","hint","Só quem criou a viagem convida alguém só para ela."));
   }
   draw();
 }

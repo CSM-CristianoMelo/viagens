@@ -29,7 +29,7 @@ function campos(v){
   return [
     {k:"nome", label:"Nome", ph:"Ex.: Passaporte da Ana", big:true, autofocus:true},
     {k:"categoria", type:"chips", label:"Categoria", opts:Object.entries(V.CAT_DOC).map(([k,c])=>[k,c.ic+" "+c.nome]), def:"outro"},
-    {k:"viagem_id", type:"select", label:"Pertence a", opts:[["","Todas as viagens (documento pessoal)"]].concat(vs.map(x=>[x.id,"Viagem: "+(x.nome||"")]))},
+    {k:"viagem_id", type:"select", label:"Pertence a", opts:[["","Todas as viagens (passaporte, RG…)"]].concat(vs.map(x=>[x.id,"Viagem: "+(x.nome||"")]))},
     {row:[{k:"pessoa", label:"De quem", ph:"Nome"},{k:"numero", label:"Número"}]},
     {k:"validade", type:"date", label:"Validade"},
     {k:"link", type:"url", label:"Link", ph:"https://…"},
@@ -131,7 +131,7 @@ V.modulo({id:"docs", titulo:"Documentos", curto:"Docs", icone:"docs", menu:"mais
       const g = el("div","quick"); imp.forEach(d => { const b=el("button","qdoc"); b.type="button"; b.innerHTML="<span>"+icone(d)+"</span><b>"+esc(d.nome||"")+"</b>"; b.onclick=()=> d.arquivo ? V.abrirArquivo(d) : V.editarDocumento(d); g.append(b); });
       c.append(g); c.append(el("p","hint","Esses ficam guardados no aparelho e abrem sem internet (depois de sincronizados uma vez).")); box.append(c);
     }
-    const ops = [["viagem", v ? "Desta viagem" : "Viagem"],["pessoais","Pessoais"],["todos","Todos"]];
+    const ops = [["viagem", v ? "Desta viagem" : "Viagem"],["pessoais","Sem viagem"],["todos","Todos"]];
     box.append(V.segmentos(ops, escopo, x=>{ escopo=x; store.set("docEscopo",x); V.render(); }));
     const busca = el("input","busca"); busca.type="search"; busca.placeholder="Buscar documento"; busca.value=q; busca.oninput=()=>{ q=busca.value; desenhar(); }; box.append(busca);
     const lst = el("div"); box.append(lst);

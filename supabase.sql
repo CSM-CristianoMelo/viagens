@@ -4,7 +4,9 @@
 --
 -- Acesso:
 --   trips_equipe   = quem pode usar o app e criar viagens (mesmo modelo de "Quem tem acesso" dos outros apps).
---   trips_membros  = com quem cada viagem é compartilhada (papel "editar" ou "ver"). O dono da viagem sempre edita.
+--                    Todas as viagens são comuns à equipe: quem está aqui vê e edita todas.
+--   trips_membros  = convidados de fora da equipe, só para uma viagem (papel "editar" ou "ver").
+--   Documentos sem viagem (passaporte, RG...) também são comuns à equipe.
 -- Todas as tabelas de conteúdo têm viagem_id, então despesas, reservas, atividades e documentos ficam presos à viagem.
 
 -- ============ Tabelas ============
@@ -147,7 +149,7 @@ create table if not exists public.trips_locais (
 
 create table if not exists public.trips_documentos (
   id text primary key,
-  viagem_id text references public.trips_viagens(id) on delete cascade,  -- vazio = documento pessoal (todas as viagens)
+  viagem_id text references public.trips_viagens(id) on delete cascade,  -- vazio = documento sem viagem (vale para todas)
   dono text not null,
   nome text default '',
   categoria text default 'outro',     -- passaporte, identidade, visto, seguro, passagem, embarque, reserva, ingresso, outro
@@ -246,30 +248,35 @@ create or replace function public.trips_dono(v text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.trips_viagens where id = v and dono = public.trips_eu());
 $$;
+-- Viagem que existe e quem pergunta é da equipe (o "existe" impede criar viagem em nome de outra pessoa).
+create or replace function public.trips_da_equipe(v text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.eh_trips() and exists (select 1 from public.trips_viagens where id = v);
+$$;
 create or replace function public.trips_pode_ver(v text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.trips_dono(v) or exists (
+  select public.trips_da_equipe(v) or public.trips_dono(v) or exists (
     select 1 from public.trips_membros m where m.viagem_id = v and m.email = public.trips_eu() and not m.excluido);
 $$;
 create or replace function public.trips_pode_editar(v text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.trips_dono(v) or exists (
+  select public.trips_da_equipe(v) or public.trips_dono(v) or exists (
     select 1 from public.trips_membros m where m.viagem_id = v and m.email = public.trips_eu() and m.papel = 'editar' and not m.excluido);
 $$;
--- Caminho de arquivo: "<viagem_id>/..." ou "u-<id do usuário>/..." (documentos pessoais).
+-- Caminho de arquivo: "<viagem_id>/..." ou "u-<id do usuário>/..." (documentos sem viagem, comuns à equipe).
 create or replace function public.trips_arquivo_ver(caminho text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select case when split_part(caminho,'/',1) like 'u-%' then split_part(caminho,'/',1) = 'u-' || auth.uid()::text
+  select case when split_part(caminho,'/',1) like 'u-%' then public.eh_trips() or split_part(caminho,'/',1) = 'u-' || auth.uid()::text
               else public.trips_pode_ver(split_part(caminho,'/',1)) end;
 $$;
 create or replace function public.trips_arquivo_editar(caminho text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select case when split_part(caminho,'/',1) like 'u-%' then split_part(caminho,'/',1) = 'u-' || auth.uid()::text
+  select case when split_part(caminho,'/',1) like 'u-%' then public.eh_trips() or split_part(caminho,'/',1) = 'u-' || auth.uid()::text
               else public.trips_pode_editar(split_part(caminho,'/',1)) end;
 $$;
-revoke execute on function public.eh_trips(), public.eh_trips_admin(), public.trips_dono(text), public.trips_pode_ver(text),
+revoke execute on function public.eh_trips(), public.eh_trips_admin(), public.trips_dono(text), public.trips_da_equipe(text), public.trips_pode_ver(text),
   public.trips_pode_editar(text), public.trips_arquivo_ver(text), public.trips_arquivo_editar(text) from public, anon;
-grant execute on function public.trips_eu(), public.eh_trips(), public.eh_trips_admin(), public.trips_dono(text), public.trips_pode_ver(text),
+grant execute on function public.trips_eu(), public.eh_trips(), public.eh_trips_admin(), public.trips_dono(text), public.trips_da_equipe(text), public.trips_pode_ver(text),
   public.trips_pode_editar(text), public.trips_arquivo_ver(text), public.trips_arquivo_editar(text) to authenticated;
 
 -- ============ Regras (RLS) ============
@@ -287,7 +294,7 @@ drop policy if exists trips_equipe_remover on public.trips_equipe;
 create policy trips_equipe_remover on public.trips_equipe for delete to authenticated using (public.eh_trips_admin() and email <> public.trips_eu());
 grant select, insert, update, delete on public.trips_equipe to authenticated;
 
--- Viagens: o dono e os participantes veem; quem está na equipe cria; dono e participantes com "editar" alteram.
+-- Viagens: a equipe vê, cria e altera todas; convidados veem (ou alteram) só a viagem deles.
 alter table public.trips_viagens enable row level security;
 drop policy if exists trips_viagens_ver on public.trips_viagens;
 create policy trips_viagens_ver on public.trips_viagens for select to authenticated using (dono = public.trips_eu() or public.trips_pode_ver(id));
@@ -300,7 +307,7 @@ drop policy if exists trips_viagens_remover on public.trips_viagens;
 create policy trips_viagens_remover on public.trips_viagens for delete to authenticated using (dono = public.trips_eu());
 grant select, insert, update, delete on public.trips_viagens to authenticated;
 
--- Participantes: todos da viagem veem; só o dono convida, muda o papel ou remove.
+-- Convidados: todos da viagem veem; só o dono convida, muda o papel ou remove.
 alter table public.trips_membros enable row level security;
 drop policy if exists trips_membros_ver on public.trips_membros;
 create policy trips_membros_ver on public.trips_membros for select to authenticated using (public.trips_pode_ver(viagem_id));
@@ -320,15 +327,15 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- Documentos: da viagem (como o resto) ou pessoais (só o dono)
+-- Documentos: da viagem (como o resto) ou sem viagem (toda a equipe)
 alter table public.trips_documentos enable row level security;
 drop policy if exists trips_documentos_ver on public.trips_documentos;
 create policy trips_documentos_ver on public.trips_documentos for select to authenticated
-  using (case when viagem_id is null then dono = public.trips_eu() else public.trips_pode_ver(viagem_id) end);
+  using (case when viagem_id is null then public.eh_trips() or dono = public.trips_eu() else public.trips_pode_ver(viagem_id) end);
 drop policy if exists trips_documentos_editar on public.trips_documentos;
 create policy trips_documentos_editar on public.trips_documentos for all to authenticated
-  using (case when viagem_id is null then dono = public.trips_eu() else public.trips_pode_editar(viagem_id) end)
-  with check (case when viagem_id is null then lower(dono) = public.trips_eu() else public.trips_pode_editar(viagem_id) end);
+  using (case when viagem_id is null then public.eh_trips() or dono = public.trips_eu() else public.trips_pode_editar(viagem_id) end)
+  with check (case when viagem_id is null then public.eh_trips() or lower(dono) = public.trips_eu() else public.trips_pode_editar(viagem_id) end);
 grant select, insert, update, delete on public.trips_documentos to authenticated;
 
 -- Preferências de cada pessoa
